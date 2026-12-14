@@ -54,6 +54,7 @@ class SpotRateResponse {
             noImg = urlVal;
           } else if (forVal.toLowerCase().contains('vendor') ||
               forVal.toLowerCase().contains('spot') ||
+              forVal.toLowerCase().contains('global') ||
               forVal.toLowerCase().contains('news')) {
             if (urlVal.isNotEmpty) spotImg = urlVal;
           }
@@ -139,11 +140,11 @@ class SpotRateItem {
       parsedMobile = null;
     }
 
-    String heading = (json['vendor_spot_heading'] ?? json['vendor_product'] ?? json['news_heading'] ?? '').toString();
-    String details = (json['vendor_spot_details'] ?? json['vendor_product_size'] ?? json['news_details'] ?? '').toString();
-    String dateStr = (json['vendor_spot_created_date'] ?? json['vendor_product_created_date'] ?? json['news_created_date'] ?? '').toString();
-    String timeStr = (json['vendor_spot_created_time'] ?? json['vendor_product_created_time'] ?? json['news_created_time'] ?? '').toString();
-    String statusStr = (json['vendor_spot_status'] ?? json['vendor_product_status'] ?? json['news_status'] ?? 'Active').toString();
+    String heading = (json['vendor_spot_heading'] ?? json['vendor_global_heading'] ?? json['vendor_product'] ?? json['news_heading'] ?? '').toString();
+    String details = (json['vendor_spot_details'] ?? json['vendor_global_details'] ?? json['vendor_product_size'] ?? json['news_details'] ?? '').toString();
+    String dateStr = (json['vendor_spot_created_date'] ?? json['vendor_global_created_date'] ?? json['vendor_product_created_date'] ?? json['news_created_date'] ?? '').toString();
+    String timeStr = (json['vendor_spot_created_time'] ?? json['vendor_global_created_time'] ?? json['vendor_product_created_time'] ?? json['news_created_time'] ?? '').toString();
+    String statusStr = (json['vendor_spot_status'] ?? json['vendor_global_status'] ?? json['vendor_product_status'] ?? json['news_status'] ?? 'Active').toString();
     String rateStr = (json['vendor_product_rate'] ?? json['rate'] ?? '').toString();
 
     String diff = (json['price_difference'] ?? json['diff'] ?? '').toString();

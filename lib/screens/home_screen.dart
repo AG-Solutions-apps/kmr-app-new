@@ -679,7 +679,6 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ============================================================
-  // ============================================================
   // SUBSCRIPTION / TRIAL CARD (FIXED AT BOTTOM)
   // ============================================================
   Widget _buildSubscriptionCard(UserStatusData statusData) {

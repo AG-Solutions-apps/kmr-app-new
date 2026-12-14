@@ -8,7 +8,7 @@ class AppColors {
   // Primary Palette (Deep Navy Blue matching swatch #0A3B73)
   static const Color primary = Color(0xFF0A3B73); // Primary Deep Navy Blue
   static const Color primaryLight = Color(0xFF155799); // Medium Royal Blue
-  static const Color primaryDark = Color(0xFF052342); // Midnight Blue
+  static const Color primaryDark = Color.fromARGB(255, 10, 60, 111); // Midnight Blue
 
   // Primary Gradient
   static const List<Color> primaryGradient = [Color(0xFF0A3B73), Color(0xFF155799)];
@@ -26,8 +26,8 @@ class AppColors {
 
   // Neutral / Background Dark
   static const Color backgroundDark = Color(0xFF071321);
-  static const Color surfaceDark = Color(0xFF0D1F35);
-  static const Color cardDark = Color(0xFF0D1F35);
+  static const Color surfaceDark = Color.fromARGB(255, 19, 49, 85);
+  static const Color cardDark = Color.fromARGB(255, 23, 56, 96);
   static const Color borderDark = Color(0xFF1B365D);
 
   // Text Colors

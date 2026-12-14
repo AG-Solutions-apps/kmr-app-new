@@ -35,6 +35,7 @@ class ApiConstants {
   static const String appLive = 'app-live';
   static const String appRate = 'app-rate';
   static const String appSpot = 'app-spot';
+  static const String appGlobal = 'app-global?type1';
   static const String appNews = 'app-news';
   static const String appLogout = 'app-logout';
   static const String appCategorySlider = 'app-category-slider';

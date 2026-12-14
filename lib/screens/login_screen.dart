@@ -625,7 +625,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 text: TextSpan(
                                   children: [
                                     TextSpan(
-                                      text: _isOtpSent ? 'Verify your ' : 'Log in to your\n' ,
+                                      text: _isOtpSent ? 'Verify your ' : 'Log in to your\n',
                                       style: GoogleFonts.poppins(
                                         fontSize: 26,
                                         fontWeight: FontWeight.w800,

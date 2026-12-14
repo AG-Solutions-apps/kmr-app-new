@@ -33,11 +33,12 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
   late Future<LiveRateResponse> _liveRatesFuture;
   late Future<LiveRateResponse> _ratesFuture;
   late Future<SpotRateResponse> _spotRatesFuture;
+  late Future<SpotRateResponse> _globalTradeFuture;
   late Future<NewsResponse> _newsFuture;
   late Future<SliderResponse> _categorySlidersFuture;
 
   int? _selectedSubCategoryId; // null = 'All'
-  int _activeBottomTab = 0; // 0: Live, 1: Rates, 2: Spot, 3: News
+  int _activeBottomTab = 0; // 0: Live, 1: Rates, 2: Spot, 3: Global Trade, 4: News
 
   bool _isSearching = false;
   final TextEditingController _searchController = TextEditingController();
@@ -64,6 +65,8 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
       case 2:
         return 'Spot';
       case 3:
+        return 'Global Trade';
+      case 4:
         return 'News';
       default:
         return 'Live Rates';
@@ -80,6 +83,9 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
       });
       _spotRatesFuture = SessionService.getToken().then((token) {
         return ApiService().fetchAppSpot(widget.category.id, token: token, forceRefresh: forceRefresh);
+      });
+      _globalTradeFuture = SessionService.getToken().then((token) {
+        return ApiService().fetchAppGlobal(token: token, forceRefresh: forceRefresh);
       });
       _newsFuture = SessionService.getToken().then((token) {
         return ApiService().fetchAppNews(widget.category.id, token: token);
@@ -307,7 +313,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
           strokeWidth: 2.5,
           onRefresh: () async {
             _loadData(forceRefresh: true);
-            await Future.wait([_liveRatesFuture, _ratesFuture, _spotRatesFuture, _newsFuture, _categorySlidersFuture]);
+            await Future.wait([_liveRatesFuture, _ratesFuture, _spotRatesFuture, _globalTradeFuture, _newsFuture, _categorySlidersFuture]);
           },
           child: _buildBodyContent(),
         ),
@@ -323,6 +329,7 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
         _buildTabDataView(_liveRatesFuture, isLiveTab: true),
         _buildTabDataView(_ratesFuture, isLiveTab: false),
         _buildSpotTabDataView(),
+        _buildGlobalTradeTabDataView(),
         _buildNewsTabDataView(),
       ],
     );
@@ -1635,13 +1642,15 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
             ),
           ],
         ),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
             _navItem(0, Icons.bar_chart_rounded, 'Live'),
             _navItem(1, Icons.sell_outlined, 'Rates'),
             _navItem(2, Icons.grid_view_rounded, 'Spot'),
-            _navItem(3, Icons.newspaper_rounded, 'News'),
+            _navItem(3, Icons.public_rounded, 'Global Trade'),
+            _navItem(4, Icons.newspaper_rounded, 'News'),
           ],
         ),
       ),
@@ -1876,6 +1885,88 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
     );
   }
 
+  Widget _buildGlobalTradeTabDataView() {
+    return FutureBuilder<SpotRateResponse>(
+      future: _globalTradeFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return _buildLoadingState();
+        }
+
+        if (snapshot.hasError) {
+          return _buildErrorState(snapshot.error.toString());
+        }
+
+        final globalData = snapshot.data;
+        final allItems = List<SpotRateItem>.from(globalData?.data ?? [])
+          ..sort((a, b) {
+            final cmp = b.dateTime.compareTo(a.dateTime);
+            if (cmp != 0) return cmp;
+            return b.id.compareTo(a.id);
+          });
+
+        if (allItems.isEmpty) {
+          return SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: _buildEmptyState(),
+          );
+        }
+
+        final filteredItems = _searchQuery.isEmpty
+            ? allItems
+            : allItems.where((item) {
+                final q = _searchQuery;
+                final vendor = item.vendorName.toLowerCase();
+                final heading = item.vendorSpotHeading.toLowerCase();
+                final details = item.vendorSpotDetails.toLowerCase();
+                final rate = item.vendorProductRate.toLowerCase();
+                final date = item.vendorSpotCreatedDate.toLowerCase();
+                final cat = item.categoriesName.toLowerCase();
+                final subCat = item.subCategoriesName.toLowerCase();
+                return vendor.contains(q) ||
+                    heading.contains(q) ||
+                    details.contains(q) ||
+                    rate.contains(q) ||
+                    date.contains(q) ||
+                    cat.contains(q) ||
+                    subCat.contains(q);
+              }).toList();
+
+        return CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            const SliverToBoxAdapter(child: SizedBox(height: 12)),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14.0),
+                child: _buildCategoryBannerSlider(),
+              ),
+            ),
+            const SliverToBoxAdapter(child: SizedBox(height: 14)),
+            if (filteredItems.isEmpty)
+              SliverToBoxAdapter(child: _buildEmptyState())
+            else
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 90),
+                sliver: SliverList(
+                  delegate: SliverChildBuilderDelegate(
+                    (context, index) {
+                      final item = filteredItems[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: _buildSpotItemCard(item, globalData!),
+                      );
+                    },
+                    childCount: filteredItems.length,
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
   Widget _buildNewsTabDataView() {
     return FutureBuilder<NewsResponse>(
       future: _newsFuture,
@@ -2098,48 +2189,56 @@ class _CategoryDetailScreenState extends State<CategoryDetailScreen> {
   Widget _navItem(int index, IconData icon, String label) {
     final bool isSelected = _activeBottomTab == index;
 
-    return InkWell(
-      onTap: () {
-        setState(() {
-          _activeBottomTab = index;
-        });
-      },
-      borderRadius: BorderRadius.circular(25),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(25),
-          boxShadow: isSelected
-              ? [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.1),
-                    blurRadius: 8,
-                    offset: const Offset(0, 2),
-                  ),
-                ]
-              : null,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 20,
-              color: isSelected ? const Color(0xFF0A3B73) : Colors.white.withValues(alpha: 0.85),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+    return Expanded(
+      child: InkWell(
+        onTap: () {
+          setState(() {
+            _activeBottomTab = index;
+          });
+        },
+        borderRadius: BorderRadius.circular(25),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeInOut,
+          margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          decoration: BoxDecoration(
+            color: isSelected ? Colors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(25),
+            boxShadow: isSelected
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.1),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                icon,
+                size: 19,
                 color: isSelected ? const Color(0xFF0A3B73) : Colors.white.withValues(alpha: 0.85),
               ),
-            ),
-          ],
+              const SizedBox(height: 2),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                    color: isSelected ? const Color(0xFF0A3B73) : Colors.white.withValues(alpha: 0.85),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
