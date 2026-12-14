@@ -120,6 +120,35 @@ class ApiService {
     return response;
   }
 
+  static SpotRateResponse? _globalTradeCache;
+  static DateTime? _globalTradeCacheTime;
+
+  /// Fetch Global Trade Rates from app-global?type1 (with in-memory cache)
+  Future<SpotRateResponse> fetchAppGlobal({String? token, bool forceRefresh = false}) async {
+    final now = DateTime.now();
+    if (!forceRefresh && _globalTradeCache != null && _globalTradeCacheTime != null) {
+      if (now.difference(_globalTradeCacheTime!) < const Duration(minutes: 2)) {
+        return _globalTradeCache!;
+      }
+    }
+
+    final jsonResponse = await get(ApiConstants.appGlobal, token: token);
+    SpotRateResponse response;
+    if (jsonResponse is Map<String, dynamic>) {
+      response = SpotRateResponse.fromJson(jsonResponse);
+    } else if (jsonResponse is Map) {
+      response = SpotRateResponse.fromJson(Map<String, dynamic>.from(jsonResponse));
+    } else {
+      throw ApiException(
+        statusCode: 500,
+        message: 'Invalid response format received from global trade endpoint',
+      );
+    }
+    _globalTradeCache = response;
+    _globalTradeCacheTime = now;
+    return response;
+  }
+
   /// Fetch News for a specific category ID
   Future<NewsResponse> fetchAppNews(int categoryId, {String? token}) async {
     final endpoint = '${ApiConstants.appNews}/$categoryId';
